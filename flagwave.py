@@ -3,9 +3,7 @@
 import argparse
 import json
 import math
-import os
 from pathlib import Path
-import select
 import signal
 import sys
 import termios
@@ -47,13 +45,13 @@ class Renderer:
         self.sample_scale=1.0
         self.grid_key = None
 
-    def frame(self, width, height, t, wind=1., yaw=.24, pitch=.12, color='truecolor', blocks=False):
+    def frame(self, width, height, t, wind=1., yaw=.24, pitch=.12, color='truecolor', blocks=False, fill=False):
         # Supersample the cloth, project into character cells, and depth-test.
         key = (width, height, self.quality, round(self.sample_scale,1))
         if self.grid_key != key:
             factor={"low":1.35,"auto":2.3,"high":5.0}[self.quality]*self.sample_scale
-            nu = max(45, min(600, int(width*factor)))
-            nv = max(30, min(400, int(height*factor*1.3)))
+            nu = max(45, min(max(600, width*2), int(width*factor)))
+            nv = max(30, min(max(400, int(height*2.5)), int(height*factor*1.3)))
             self.u, self.v = np.meshgrid(np.linspace(0,1,nu), np.linspace(0,1,nv))
             self.grid_key = key
         u, v = self.u, self.v
@@ -74,9 +72,14 @@ class Renderer:
         xx, zz = x*cy+z*sy, -x*sy+z*cy
         yy, zz = y*cp-zz*sp, y*sp+zz*cp
         perspective = 3.8/(3.8-zz)
-        scale = min(width*.70/max(aspect, .6), height*1.1)
-        sx = np.rint(width*.52 + xx*perspective*scale).astype(int)
-        syy = np.rint(height*.47 - yy*perspective*scale*.50).astype(int)
+        if fill:
+            scale = min(width*.84/max(aspect, .6), height*1.65)
+            cx, cy_pos = width*.50, height*.50
+        else:
+            scale = min(width*.70/max(aspect, .6), height*1.1)
+            cx, cy_pos = width*.52, height*.47
+        sx = np.rint(cx + xx*perspective*scale).astype(int)
+        syy = np.rint(cy_pos - yy*perspective*scale*.50).astype(int)
         tx = np.clip((u*(tex.shape[1]-1)).astype(int),0,tex.shape[1]-1)
         ty = np.clip((v*(tex.shape[0]-1)).astype(int),0,tex.shape[0]-1)
         rgba = tex[ty,tx]
@@ -97,20 +100,36 @@ class Renderer:
         chars[target] = '#' if blocks else RAMP[(value*(len(RAMP)-1)).astype(int)]
         colors = np.zeros((width*height,3),np.uint8)
         colors[target] = rgb
+        chars_2d = chars.reshape(height, width).tolist()
+        colors_2d = colors.reshape(height, width, 3).tolist() if color != 'none' else None
+        blank = ' ' * width + '\x1b[0m'
         rows=[]
-        for row in range(height):
-            pieces=[]; previous=None
-            for col in range(width):
-                i=row*width+col; ch=chars[i]
-                if ch==' ':
-                    pieces.append(' '); continue
-                r,g,b=map(int,colors[i])
-                if color=='truecolor': code=f'\x1b[38;2;{r};{g};{b}m'
-                elif color=='256': code=f'\x1b[38;5;{16+36*round(r/51)+6*round(g/51)+round(b/51)}m'
-                else: code=''
-                if code!=previous: pieces.append(code); previous=code
-                pieces.append(ch)
-            rows.append(''.join(pieces)+'\x1b[0m')
+        for row_idx, row_chars in enumerate(chars_2d):
+            if color == 'none':
+                rows.append(''.join(row_chars) + '\x1b[0m')
+                continue
+            row_colors = colors_2d[row_idx]
+            pieces=[]; previous=None; has_ink=False
+            if color == 'truecolor':
+                for ch, rgb_val in zip(row_chars, row_colors):
+                    if ch == ' ':
+                        pieces.append(' '); continue
+                    has_ink = True
+                    if rgb_val != previous:
+                        pieces.append(f'\x1b[38;2;{rgb_val[0]};{rgb_val[1]};{rgb_val[2]}m')
+                        previous = rgb_val
+                    pieces.append(ch)
+            else:
+                for ch, rgb_val in zip(row_chars, row_colors):
+                    if ch == ' ':
+                        pieces.append(' '); continue
+                    has_ink = True
+                    idx256 = 16+36*round(rgb_val[0]/51)+6*round(rgb_val[1]/51)+round(rgb_val[2]/51)
+                    if idx256 != previous:
+                        pieces.append(f'\x1b[38;5;{idx256}m')
+                        previous = idx256
+                    pieces.append(ch)
+            rows.append(''.join(pieces)+'\x1b[0m' if has_ink else blank)
         return '\r\n'.join(rows)
 
 
@@ -128,19 +147,6 @@ class Terminal:
     def __exit__(self, *args):
         termios.tcsetattr(self.fd,termios.TCSADRAIN,self.old)
         sys.stdout.write('\x1b[0m\x1b[?25h\x1b[?1049l'); sys.stdout.flush()
-
-    def key(self):
-        if select.select([self.fd],[],[],0)[0]:
-            return os.read(self.fd,128).decode(errors='ignore')
-        return ''
-
-    def prompt(self, label):
-        termios.tcsetattr(self.fd,termios.TCSADRAIN,self.old)
-        sys.stdout.write('\x1b[2J\x1b[H\x1b[?25h'+label); sys.stdout.flush()
-        try: return input().strip()
-        finally:
-            tty.setcbreak(self.fd)
-            sys.stdout.write('\x1b[?25l\x1b[2J'); sys.stdout.flush()
 
 
 def resolve(value):
@@ -185,6 +191,7 @@ def main():
     p.add_argument('--mono',action='store_true',help='uncoloured ASCII')
     p.add_argument('--blocks',action='store_true',help='use solid ASCII # instead of shading characters')
     p.add_argument('--vertical',action='store_true',help='rotate the image to make a hanging banner')
+    p.add_argument('--no-ui',action='store_true',help='flag only, scaled to full terminal size')
     p.add_argument('--frames',type=int,default=0,help='stop after this many frames (0 = unlimited)')
     args=p.parse_args()
     if args.low_power: args.quality="low"; args.fps=12
