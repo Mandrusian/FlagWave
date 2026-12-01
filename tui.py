@@ -305,7 +305,7 @@ class App:
             layout=('no-ui',s.w,s.h)
             if layout!=self.last_layout: s.parts.append('\x1b[2J')
             self.last_layout=layout
-            s.art(0,0,self.renderer.frame(s.w,s.h,self.clock,self.wind,self.yaw,self.pitch,self.color,self.args.blocks))
+            s.art(0,0,self.renderer.frame(s.w,s.h,self.clock,self.wind,self.yaw,self.pitch,self.color,self.args.blocks,fill=True))
             s.present()
             return
         s=Screen()
