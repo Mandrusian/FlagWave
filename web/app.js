@@ -31,7 +31,7 @@ function syncControls(){
 }
 function renderLibrary(){
  const categories=['All','Favourites','My images',...[...new Set(flags.flatMap(f=>f.tags))].filter(t=>t!=='My images').sort()];
- $('#library-count').textContent=`${flags.length} designs. Your perspective.`;
+ $('#library-count').textContent=`${flags.length} flags`;
  $('#categories').innerHTML=categories.map(c=>`<button class="chip ${category===c?'selected':''}" data-category="${esc(c)}" aria-pressed="${category===c}">${esc(c)}</button>`).join('');
  const words=search.toLowerCase().trim().split(/\s+/).filter(Boolean),filtered=flags.filter(f=>(category==='All'||category==='Favourites'&&favourites.has(f.id)||f.tags.includes(category))&&words.every(w=>`${f.id} ${f.name} ${f.tags.join(' ')} ${f.period||''}`.toLowerCase().includes(w)));
  $('#flag-grid').innerHTML=filtered.length?filtered.map(f=>`<article class="flag-card"><button class="flag-select" data-select="${esc(f.id)}" aria-label="Wave ${esc(f.name)}"><div class="flag-image"><img src="${esc(f.asset)}" alt="" loading="lazy" decoding="async"></div><div class="flag-title"><strong>${esc(f.name)}</strong><small>${esc(f.tags[0]||'')}</small></div></button><div class="flag-tools"><button class="icon-button" data-info="${esc(f.id)}" aria-label="Details for ${esc(f.name)}">${icon('info')}</button><button class="icon-button favourite-button" data-favourite="${esc(f.id)}" aria-label="Favourite ${esc(f.name)}" aria-pressed="${favourites.has(f.id)}">${icon(favourites.has(f.id)?'heart':'heartOutline')}</button></div></article>`).join(''):`<p class="empty">${category==='My images'?'Import an image to make it wave.':'No flags found. Try another search.'}</p>`;

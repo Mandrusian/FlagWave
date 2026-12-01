@@ -75,10 +75,14 @@ class Keys:
 
 
 class Screen:
-    def __init__(self):
+    def __init__(self, full=False):
         size=shutil.get_terminal_size((100,35))
-        self.w=max(1,min(220,size.columns-1)); self.h=max(1,min(75,size.lines))
-        self.ox=max(0,(size.columns-1-self.w)//2); self.oy=max(0,(size.lines-self.h)//2)
+        if full:
+            self.w=max(1,size.columns-1); self.h=max(1,size.lines)
+            self.ox=0; self.oy=0
+        else:
+            self.w=max(1,min(220,size.columns-1)); self.h=max(1,min(75,size.lines))
+            self.ox=max(0,(size.columns-1-self.w)//2); self.oy=max(0,(size.lines-self.h)//2)
         self.parts=['\x1b[H']
 
     def text(self,x,y,value,width=None,style=''):
@@ -109,7 +113,7 @@ class App:
         self.clock=0.; self.mode='stage'; self.query=''; self.selected=0; self.offset=0
         self.folder=Path.home()/'Pictures'
         if not self.folder.is_dir(): self.folder=Path.home()
-        self.error=''; self.message=''; self.side=True; self.preview_key=None; self.preview=None
+        self.error=''; self.message=''; self.side=True; self.no_ui=getattr(args,'no_ui',False); self.preview_key=None; self.preview=None
         self.fps=0.; self.entries=[]; self.show_hidden=False; self.setting=0; self.goto=None
         self.fetch_setting=0; self.fetch_width=38; self.fetch_height=18; self.fetch_lines=[]; self.fetch_scroll=0
         self.render_scale=1.; self.last_layout=None; self.renderer=None; self.reload()
@@ -266,6 +270,7 @@ class App:
         elif key=='t': self.open('fastfetch')
         elif key=='?': self.open('help')
         elif key=='TAB': self.side=not self.side
+        elif key=='u': self.no_ui=not self.no_ui
         elif key=='o': self.orbit=not self.orbit
         elif key in ('[',']'): self.adjust_orbit_speed(1 if key==']' else -1)
         elif key=='\\': self.orbit_speed=-self.orbit_speed
@@ -295,6 +300,14 @@ class App:
         s.text(0,3,'-'*s.w,style=DIM)
 
     def draw(self):
+        if self.mode=='stage' and self.no_ui:
+            s=Screen(full=True)
+            layout=('no-ui',s.w,s.h)
+            if layout!=self.last_layout: s.parts.append('\x1b[2J')
+            self.last_layout=layout
+            s.art(0,0,self.renderer.frame(s.w,s.h,self.clock,self.wind,self.yaw,self.pitch,self.color,self.args.blocks))
+            s.present()
+            return
         s=Screen()
         # Clear each row so layout changes and resize never leave stale content.
         layout=(self.mode,s.w,s.h,s.ox,s.oy,self.side)
@@ -333,7 +346,7 @@ class App:
             self.header(s,'KEYBOARD GUIDE','Press any key to return')
             help_lines=['a         Historical / military / ideology archive','f or /    Search the 195 country flags','i         Browse folders and import an image','b         Open your saved imported images',
                         't         Fastfetch setup and animated preview','s         Settings: wind, FPS, colour, orientation','o         Toggle slow automatic orbit','[ / ]     Slower / faster orbit','\\         Reverse orbit direction','Arrows    Orbit and tilt the camera','+ / -     Adjust wind strength','Space     Pause / resume cloth',
-                        'n / p     Next / previous country','v / c     Rotate artwork / cycle colours','Tab       Toggle stage sidebar','r         Reset wind and camera','q         Quit (Ctrl-C works on every screen)']
+                        'n / p     Next / previous country','v / c     Rotate artwork / cycle colours','Tab       Toggle stage sidebar','u         Toggle no-UI fullscreen mode','r         Reset wind and camera','q         Quit (Ctrl-C works on every screen)']
             for i,line in enumerate(help_lines[:s.h-6]): s.text(3,5+i,line)
         else:
             name=clean(ARCHIVE_BY_ID[self.archive_id]['name'] if self.archive_id else (image_label(self.path) if self.path else COUNTRIES[self.code]))
@@ -477,7 +490,7 @@ class App:
                     active=self.renderer if self.mode=="stage" else self.preview
                     if active is not None and elapsed>1/self.args.fps:
                         active.sample_scale=max(.45,active.sample_scale-.1)
-                        if self.mode=="stage" and self.render_scale>.6:
+                        if self.mode=="stage" and not self.no_ui and self.render_scale>.6:
                             self.render_scale=round(max(.6,self.render_scale-.1),1); self.last_layout=None
                 self.fps=.85*self.fps+.15*(1/max(elapsed,1/self.args.fps))
                 time.sleep(max(0,1/self.args.fps-elapsed))

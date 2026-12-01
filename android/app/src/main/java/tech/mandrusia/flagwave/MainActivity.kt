@@ -115,8 +115,8 @@ class MainActivity:ComponentActivity() {
                     }
                     1 -> Library(store,flags,favourites,importing,onSelect={select(it)},onFavourite={favourite(it)},onInfo={info=it},onImport={picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))})
                     2 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-                        Text("Make it yours",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
-                        Text("A little wind. A different perspective.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Controls",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
+                        Text("Wind, camera, and rendering",color=MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(24.dp));Controls(settings) {update(it)}
                     }
                 }
@@ -204,7 +204,7 @@ class MainActivity:ComponentActivity() {
     }}
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(Modifier.padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {Text("Find your flag",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text("${flags.size} designs. Your perspective.",color=MaterialTheme.colorScheme.onSurfaceVariant)}
+            Column(Modifier.weight(1f)) {Text("Library",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text("${flags.size} flags",color=MaterialTheme.colorScheme.onSurfaceVariant)}
             FilledTonalButton(onClick=onImport,enabled=!importing) {Icon(Icons.Default.Add,null);Text(if(importing) "Adding…" else "Import")}
         }
         OutlinedTextField(search,{search=it},Modifier.fillMaxWidth().padding(horizontal=20.dp),placeholder={Text("Search flags, eras, ideologies…")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true,shape=RoundedCornerShape(24.dp))

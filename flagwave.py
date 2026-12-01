@@ -3,9 +3,7 @@
 import argparse
 import json
 import math
-import os
 from pathlib import Path
-import select
 import signal
 import sys
 import termios
@@ -52,8 +50,8 @@ class Renderer:
         key = (width, height, self.quality, round(self.sample_scale,1))
         if self.grid_key != key:
             factor={"low":1.35,"auto":2.3,"high":5.0}[self.quality]*self.sample_scale
-            nu = max(45, min(600, int(width*factor)))
-            nv = max(30, min(400, int(height*factor*1.3)))
+            nu = max(45, min(max(600, width*2), int(width*factor)))
+            nv = max(30, min(max(400, int(height*2.5)), int(height*factor*1.3)))
             self.u, self.v = np.meshgrid(np.linspace(0,1,nu), np.linspace(0,1,nv))
             self.grid_key = key
         u, v = self.u, self.v
@@ -129,19 +127,6 @@ class Terminal:
         termios.tcsetattr(self.fd,termios.TCSADRAIN,self.old)
         sys.stdout.write('\x1b[0m\x1b[?25h\x1b[?1049l'); sys.stdout.flush()
 
-    def key(self):
-        if select.select([self.fd],[],[],0)[0]:
-            return os.read(self.fd,128).decode(errors='ignore')
-        return ''
-
-    def prompt(self, label):
-        termios.tcsetattr(self.fd,termios.TCSADRAIN,self.old)
-        sys.stdout.write('\x1b[2J\x1b[H\x1b[?25h'+label); sys.stdout.flush()
-        try: return input().strip()
-        finally:
-            tty.setcbreak(self.fd)
-            sys.stdout.write('\x1b[?25l\x1b[2J'); sys.stdout.flush()
-
 
 def resolve(value):
     value=value.casefold().strip()
@@ -185,6 +170,7 @@ def main():
     p.add_argument('--mono',action='store_true',help='uncoloured ASCII')
     p.add_argument('--blocks',action='store_true',help='use solid ASCII # instead of shading characters')
     p.add_argument('--vertical',action='store_true',help='rotate the image to make a hanging banner')
+    p.add_argument('--no-ui',action='store_true',help='flag only, scaled to full terminal size')
     p.add_argument('--frames',type=int,default=0,help='stop after this many frames (0 = unlimited)')
     args=p.parse_args()
     if args.low_power: args.quality="low"; args.fps=12

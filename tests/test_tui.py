@@ -151,6 +151,53 @@ class ApplicationTests(unittest.TestCase):
             self.assertLessEqual(frame.call_args.args[1],50)
         self.assertEqual(core.resolve_archive('rek'),'red-eureka')
 
+    def test_no_ui_adapts_to_terminal_size_and_toggles(self):
+        import io
+        opts=options(); opts.no_ui=True
+        app=tui.App(opts,'au')
+        sizes=[(24,10),(100,30),(300,90)]
+        for cols,rows in sizes:
+            buf=io.StringIO()
+            with patch('shutil.get_terminal_size',return_value=os.terminal_size((cols,rows))), patch('sys.stdout',buf), patch.object(app.renderer,'frame',return_value='X'* (cols-1)) as frame:
+                app.draw()
+            self.assertEqual(frame.call_args.args[:2],(cols-1,rows))
+            out=buf.getvalue()
+            self.assertIn('\x1b[2J',out)
+            self.assertNotIn('F L A G W A V E',out)
+            self.assertNotIn('enlarge terminal',out)
+            self.assertNotIn('q: quit',out)
+        # Toggle back to UI with 'u' and back to no-UI with 'u'.
+        app.input('u'); self.assertFalse(app.no_ui)
+        buf=io.StringIO()
+        with patch('shutil.get_terminal_size',return_value=os.terminal_size((100,30))), patch('sys.stdout',buf):
+            app.draw()
+        self.assertIn('F L A G W A V E',buf.getvalue())
+        app.input('u'); self.assertTrue(app.no_ui)
+        # Large terminal actually renders valid higher-res frame without error.
+        frame=app.renderer.frame(260,80,0.0)
+        lines=frame.split('\r\n')
+        self.assertEqual(len(lines),80)
+
+    def test_no_ui_cli_pty(self):
+        master,slave=pty.openpty()
+        import fcntl
+        fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',24,80,0,0))
+        proc=subprocess.Popen([sys.executable,str(core.ROOT/'flagwave.py'),'--no-ui','--frames','2','au'],stdin=slave,stdout=slave,stderr=slave)
+        output=bytearray()
+        try:
+            end=time.monotonic()+5
+            while proc.poll() is None and time.monotonic()<end:
+                if select.select([master],[],[],.05)[0]: output.extend(os.read(master,65536))
+            while select.select([master],[],[],.05)[0]: output.extend(os.read(master,65536))
+            proc.wait(timeout=5)
+            self.assertEqual(proc.returncode,0)
+            self.assertNotIn(b'F L A G W A V E',output)
+            self.assertNotIn(b'q: quit',output)
+            self.assertNotIn(b'Traceback',output)
+        finally:
+            if proc.poll() is None: proc.terminate(); proc.wait(timeout=5)
+            os.close(master); os.close(slave)
+
     def test_auto_orbit_time_pause_and_toggle(self):
         import math
         app=tui.App(options(),'au'); start=app.yaw

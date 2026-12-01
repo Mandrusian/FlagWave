@@ -16,7 +16,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install numpy Pillow
       - run: python -m unittest discover -s tests -v
-      - run: bash -n install.sh publish-github.sh
+      - run: bash -n install.sh
       - name: Smoke-test terminal installer and launcher
         env:
           XDG_DATA_HOME: ${{ runner.temp }}/flagwave-installer
