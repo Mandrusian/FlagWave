@@ -1,6 +1,6 @@
 # FlagWave
 
-3D ASCII waving flags in the terminal, on Android, and in the browser. Includes 424 offline flags (195 countries + 229 historical, regional, military, political, and symbolic designs) and local image imports. Defaults to Red Eureka.
+3D ASCII waving flags in the terminal, on Android, and in the browser. It comes with 424 offline flags (195 countries + 229 historical, regional, military, political, and symbolic designs) and local image imports. Defaults to Red Eureka.
 
 - [Web app](https://mandrusian.github.io/FlagWave/)
 - [Android APK builds](https://github.com/Mandrusian/FlagWave/actions/workflows/android.yml)
@@ -16,7 +16,7 @@ flagwave
 
 From a local checkout, run `bash install.sh`.
 
-- Installs to `${XDG_DATA_HOME:-$HOME/.local/share}/flagwave` and links `~/.local/bin/flagwave`. Does not edit shell rc files.
+- Installs to `${XDG_DATA_HOME:-$HOME/.local/share}/flagwave` and links `~/.local/bin/flagwave`. It doesn't touch your shell rc files.
 - On macOS, uses Python 3.10+ (or Homebrew Python) inside a private venv.
 - On Linux, uses system packages (`dnf`, `apt-get`, `pacman`, `zypper`, `apk`, `xbps-install`) or falls back to a local venv.
 - Reinstalling keeps saved imports.
@@ -90,8 +90,8 @@ Symlinked configs and configs edited outside FlagWave are not overwritten.
 
 ## Web and Android
 
-- **Web**: [mandrusian.github.io/FlagWave](https://mandrusian.github.io/FlagWave/) — WebGL 2 with Canvas fallback, shared Android shaders, local IndexedDB imports, optional dark-colour lift and 2×3 sextant ASCII mode. See [web/README.md](web/README.md).
-- **Android**: Kotlin / Material 3 + C++ cloth + OpenGL ES 3.0 (Android 8+). Debug APKs are built via GitHub Actions, or locally on Linux x86_64 / macOS with `bash tools/setup-android.sh && bash tools/build-apk.sh`. See [android/README.md](android/README.md).
+- Web: [mandrusian.github.io/FlagWave](https://mandrusian.github.io/FlagWave/). WebGL 2 with a Canvas fallback, the same shaders as the Android app, local IndexedDB imports, an optional dark-colour lift and a 2×3 sextant ASCII mode. See [web/README.md](web/README.md).
+- Android: Kotlin / Material 3 + C++ cloth + OpenGL ES 3.0 (Android 8+). Debug APKs are built via GitHub Actions, or locally on Linux x86_64 / macOS with `bash tools/setup-android.sh && bash tools/build-apk.sh`. See [android/README.md](android/README.md).
 
 ## Development
 
@@ -102,7 +102,7 @@ python3 tools/build-web.py && node web/tests.mjs
 
 ## Uninstall
 
-Removes the launcher, app files, and saved terminal imports:
+This removes the launcher, the app files and your saved terminal imports:
 
 ```bash
 rm -f "$HOME/.local/bin/flagwave"
